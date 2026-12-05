@@ -24,12 +24,6 @@ jobs:
           git fetch upstream main
           git merge upstream/main --no-edit
           git push origin main
-          
-      - name: Add upstream and merge
-        run: |
-          git remote add upstream https://github.com/patterniha/MITM-DomainFronting.git
-          git fetch upstream main
-          git merge upstream/main --no-edit
 
       - name: Generate custom port config
         run: |
