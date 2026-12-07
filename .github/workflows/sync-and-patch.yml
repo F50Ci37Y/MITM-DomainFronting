@@ -25,21 +25,29 @@ jobs:
           git merge upstream/main --no-edit
           git push origin main
 
-      - name: Generate custom port config
+      - name: Build custom configs (port 9999)
         run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q json5
           mkdir -p custom-configs
-          python3 -c "
+          "$RUNNER_TEMP/venv/bin/python" - << 'EOF'
+          import glob
           import json
+          import os
 
-          with open('Xray-config/MITM-DomainFronting.json') as f:
-              cfg = json.load(f)
+          import json5
 
-          for inbound in cfg['inbounds']:
-              inbound['port'] = 9999
-
-          with open('custom-configs/MITM-DomainFronting-port9999.json', 'w') as out:
-              json.dump(cfg, out, indent=2)
-          "
+          for src in sorted(glob.glob("MITM-DomainFronting-*.jsonc")):
+              with open(src) as f:
+                  cfg = json5.load(f)
+              for inbound in cfg["inbounds"]:
+                  if inbound.get("tag") == "mixed-in":
+                      inbound["port"] = 9999
+              name = os.path.splitext(os.path.basename(src))[0]
+              with open(f"custom-configs/{name}-port9999.json", "w") as out:
+                  json.dump(cfg, out, indent=2)
+              print("wrote", name)
+          EOF
 
       - name: Commit and push
         run: |
